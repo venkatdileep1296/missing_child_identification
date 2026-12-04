@@ -16,8 +16,8 @@ from sqlalchemy import select
 
 from database import get_db
 from models import Child
-from schemas import ChildOut
-from auth import get_current_user
+from auth import get_current_user, require_admin
+from schemas import ChildOut, TokenData
 from services.face_recognition import extract_embeddings
 from utils.image_validation import validate_image
 from config import settings
@@ -104,9 +104,9 @@ async def update_child_status(
     child_id: uuid.UUID,
     new_status: str = Form(...),
     db: AsyncSession = Depends(get_db),
-    current_user: str = Depends(get_current_user),
+    current_user: TokenData = Depends(require_admin),
 ):
-    """Update a child's status (missing/found)."""
+    """Update a child's status (missing/found). Requires Administrator verification."""
     if new_status not in ("missing", "found"):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -128,11 +128,11 @@ async def update_child_status(
 async def delete_child_case(
     child_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: str = Depends(get_current_user),
+    current_user: TokenData = Depends(require_admin),
 ):
     """
     Delete a child's registration case entirely. 
-    Only authorized administrators can perform this action.
+    Only verified administrators can perform this action.
     """
     result = await db.execute(select(Child).where(Child.id == child_id))
     child = result.scalar_one_or_none()

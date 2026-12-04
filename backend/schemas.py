@@ -73,15 +73,21 @@ class SearchResult(BaseModel):
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    role: str = "admin"
 
 
 class TokenData(BaseModel):
     username: Optional[str] = None
+    role: Optional[str] = "admin"
 
 
 class LoginRequest(BaseModel):
     username: str
     password: str
+
+
+class UserLoginRequest(BaseModel):
+    name: Optional[str] = "Public User"
 
 
 # ── Reports ────────────────────────────────────────────────────────────────────

@@ -22,12 +22,16 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def authenticate_user(username: str, password: str) -> bool:
-    """Simple single-admin auth. Extend to DB-backed users for production."""
+def authenticate_admin(username: str, password: str) -> bool:
+    """Strict authentication and validation for Administrator only."""
     return (
         username == settings.ADMIN_USERNAME
         and password == settings.ADMIN_PASSWORD
     )
+
+
+# Backward compatibility
+authenticate_user = authenticate_admin
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
@@ -39,7 +43,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
-async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
+async def get_current_user(token: str = Depends(oauth2_scheme)) -> TokenData:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -48,9 +52,20 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> str:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: str = payload.get("sub")
+        role: str = payload.get("role", "admin")
         if username is None:
             raise credentials_exception
-        token_data = TokenData(username=username)
+        token_data = TokenData(username=username, role=role)
     except JWTError:
         raise credentials_exception
-    return token_data.username
+    return token_data
+
+
+async def require_admin(current_user: TokenData = Depends(get_current_user)) -> TokenData:
+    """Dependency that strictly verifies and validates Administrator privileges."""
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied: Administrator verification required.",
+        )
+    return current_user

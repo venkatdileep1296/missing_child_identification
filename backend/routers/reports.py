@@ -11,7 +11,8 @@ from sqlalchemy import select, func, desc
 from database import get_db
 from models import Child, SearchLog
 from schemas import ChildOut, ReportsResponse, SearchLogOut
-from auth import get_current_user
+from auth import require_admin
+from schemas import TokenData
 
 router = APIRouter(tags=["Reports"])
 logger = logging.getLogger(__name__)
@@ -35,9 +36,9 @@ async def list_children(
 @router.get("/reports", response_model=ReportsResponse)
 async def get_reports(
     db: AsyncSession = Depends(get_db),
-    current_user: str = Depends(get_current_user),
+    current_user: TokenData = Depends(require_admin),
 ):
-    """Get system statistics and recent search history. Requires authentication."""
+    """Get system statistics and recent search history. Requires Administrator verification."""
     # Counts
     total_result = await db.execute(select(func.count(Child.id)))
     total = total_result.scalar() or 0

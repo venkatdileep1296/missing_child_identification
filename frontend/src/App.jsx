@@ -28,39 +28,46 @@ const App = () => {
                     }}
                 />
                 <Routes>
-                    {/* Public Routes */}
+                    {/* Public Login */}
                     <Route path="/login" element={<Login />} />
+                    
+                    {/* Public Landing */}
                     <Route path="/" element={
                         <Layout>
                             <Landing />
                         </Layout>
                     } />
 
-                    {/* Protected Dashboard Routes */}
+                    {/* Admin Only Routes (Strict verification required) */}
                     <Route path="/dashboard" element={
-                        <ProtectedRoute>
+                        <ProtectedRoute allowedRoles={['admin']}>
                             <Layout>
                                 <Dashboard />
                             </Layout>
                         </ProtectedRoute>
                     } />
 
-                    <Route path="/register" element={
-                        <Layout>
-                            <Register />
-                        </Layout>
-                    } />
-
-                    <Route path="/search" element={
-                        <Layout>
-                            <Search />
-                        </Layout>
-                    } />
-
                     <Route path="/reports" element={
-                        <ProtectedRoute>
+                        <ProtectedRoute allowedRoles={['admin']}>
                             <Layout>
                                 <Reports />
+                            </Layout>
+                        </ProtectedRoute>
+                    } />
+
+                    {/* User & Admin Accessible Routes (Search & Register Child Complaint) */}
+                    <Route path="/search" element={
+                        <ProtectedRoute allowedRoles={['admin', 'user']}>
+                            <Layout>
+                                <Search />
+                            </Layout>
+                        </ProtectedRoute>
+                    } />
+
+                    <Route path="/register" element={
+                        <ProtectedRoute allowedRoles={['admin', 'user']}>
+                            <Layout>
+                                <Register />
                             </Layout>
                         </ProtectedRoute>
                     } />

@@ -11,14 +11,17 @@ export const AuthProvider = ({ children }) => {
 
     useEffect(() => {
         const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role') || 'user';
+        const username = localStorage.getItem('username') || (role === 'admin' ? 'Administrator' : 'Public User');
+
         if (token) {
-            // In a real app, you might want to fetch user profile here
-            setUser({ token });
+            setUser({ token, role, username });
         }
         setLoading(false);
     }, []);
 
-    const login = async (username, password) => {
+    // Login for Administrator — strict verification & validation
+    const loginAdmin = async (username, password) => {
         const params = new URLSearchParams();
         params.append('username', username);
         params.append('password', password);
@@ -27,20 +30,64 @@ export const AuthProvider = ({ children }) => {
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         });
 
-        const { access_token } = response.data;
+        const { access_token, role = 'admin' } = response.data;
         localStorage.setItem('token', access_token);
-        setUser({ token: access_token });
+        localStorage.setItem('role', role);
+        localStorage.setItem('username', username);
+
+        setUser({ token: access_token, role, username });
         navigate('/dashboard');
+        return response.data;
+    };
+
+    // Login for Public User — instant access, NO verification/password required
+    const loginUser = async (displayName = 'Public User') => {
+        const response = await api.post('auth/user-login', {
+            name: displayName || 'Public User'
+        });
+
+        const { access_token, role = 'user' } = response.data;
+        const resolvedName = displayName || 'Public User';
+        localStorage.setItem('token', access_token);
+        localStorage.setItem('role', role);
+        localStorage.setItem('username', resolvedName);
+
+        setUser({ token: access_token, role, username: resolvedName });
+        navigate('/search');
+        return response.data;
+    };
+
+    // Generic login method for compatibility
+    const login = async (username, password, selectedRole = 'admin') => {
+        if (selectedRole === 'admin') {
+            return await loginAdmin(username, password);
+        } else {
+            return await loginUser(username);
+        }
     };
 
     const logout = () => {
         localStorage.removeItem('token');
+        localStorage.removeItem('role');
+        localStorage.removeItem('username');
         setUser(null);
         navigate('/login');
     };
 
+    const isAdmin = user?.role === 'admin';
+    const isUser = user?.role === 'user';
+
     return (
-        <AuthContext.Provider value={{ user, login, logout, loading }}>
+        <AuthContext.Provider value={{
+            user,
+            isAdmin,
+            isUser,
+            loginAdmin,
+            loginUser,
+            login,
+            logout,
+            loading
+        }}>
             {children}
         </AuthContext.Provider>
     );
